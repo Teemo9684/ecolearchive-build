@@ -5,7 +5,7 @@ export const columns:Partial<Record<BoardKind,string[]>>={identity:["البيا�
 export function totalStudents(rows:BoardRow[]){return rows.reduce((a,r)=>{const n=(i:number)=>/^\d+$/.test(r.cells[i]??"")?Number(r.cells[i]):0;return {groups:a.groups+n(1),boys:a.boys+n(2),girls:a.girls+n(3)};},{groups:0,boys:0,girls:0});}
 export interface BoardPage { id:string; kind:BoardKind; title:string; body:string; seconds:number; enabled:boolean; rows?:BoardRow[]; asset?:{mime:string; data:string}; }
 export interface BoardSnapshot { schemaVersion:1; revision:string; approvedAt:string; school:string; year:string; pages:BoardPage[] }
-export interface BoardRecord { id:string; pages:BoardPage[]; approved?:BoardSnapshot }
+export interface BoardRecord { id:string; pages:BoardPage[]; approved?:BoardSnapshot; importLog?:{hash:string;pageIds:string[];at:string}[] }
 export function makeSnapshot(pages:BoardPage[],school:string,year:string,revision:string,approvedAt:string):BoardSnapshot {
  const selected=pages.filter(p=>p.enabled);
  if(!selected.length) throw new Error("فعّل صفحة واحدة على الأقل");

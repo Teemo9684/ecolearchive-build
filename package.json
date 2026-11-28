@@ -75,7 +75,13 @@
     "@fontsource/aref-ruqaa": "5.3.0",
     "@fontsource/cairo": "5.3.0",
     "@fontsource/el-messiri": "5.3.0",
-    "docx-preview": "^0.3.6"
+    "docx-preview": "^0.3.6",
+    "pdfjs-dist": "4.10.38",
+    "xlsx": "0.18.5",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.0.0",
+    "@tesseract.js-data/ara": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
@@ -100,6 +106,6 @@
     "vite": "8.1.5",
     "vitest": "^4.1.10"
   },
-  "version": "1.0.50",
+  "version": "1.0.51",
   "description": " "
 }
