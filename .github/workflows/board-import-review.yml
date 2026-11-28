@@ -1,0 +1,58 @@
+name: Digital board import regression tests (no installer or release)
+on:
+  push:
+    branches:
+      - feature/digital-board
+    paths:
+      - '.github/workflows/board-import-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ecolearchive-board-import-review
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: Restore reviewed assets
+        shell: pwsh
+        run: |
+          foreach ($item in @('public/favicon.png', 'src/assets/logo-book.png', 'src/assets/heritage-original.jpg', 'src/assets/hero-school.jpg')) {
+            $data = (Get-Content -Raw ($item + '.b64')).Trim()
+            [System.IO.File]::WriteAllBytes((Join-Path (Get-Location) $item),[Convert]::FromBase64String($data))
+          }
+          $school = [Convert]::FromBase64String((Get-Content 'src/assets/school-logo.png.b64' -Raw).Trim())
+          $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($school)).ToLowerInvariant()
+          if ($hash -ne 'e041842461eb767242d564e2119311c16c3239c1ca17fbf1444273d9f45f760d') { throw 'School logo checksum mismatch' }
+          [IO.File]::WriteAllBytes((Join-Path (Get-Location) 'src/assets/school-logo.png'),$school)
+      - name: Generate gold-only mask
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          if ($LASTEXITCODE -ne 0) { throw 'Pillow installation failed' }
+          python scripts/generate-gold-mask.py
+          if ($LASTEXITCODE -ne 0) { throw 'Logo mask failed' }
+      - name: Install dependencies and run frontend tests
+        shell: pwsh
+        run: |
+          bun install
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency install failed' }
+          node scripts/prepare-board-ocr.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'OCR preparation failed' }
+          bun run test
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed' }
+      - name: Verify frontend bundle without installer
+        run: bun run desktop:build
+      - name: Run native regression tests without installer
+        run: cargo test --manifest-path desktop/src-tauri/Cargo.toml --lib

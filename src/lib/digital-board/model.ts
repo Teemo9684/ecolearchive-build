@@ -8,8 +8,10 @@ export interface BoardSnapshot { schemaVersion:1; revision:string; approvedAt:st
 export interface BoardRecord { id:string; pages:BoardPage[]; approved?:BoardSnapshot; importLog?:{hash:string;pageIds:string[];at:string}[] }
 export function makeSnapshot(pages:BoardPage[],school:string,year:string,revision:string,approvedAt:string):BoardSnapshot {
  const selected=pages.filter(p=>p.enabled);
+ if(selected.length>100)throw new Error("الحد الأقصى 100 صفحة عرض");
  if(!selected.length) throw new Error("فعّل صفحة واحدة على الأقل");
  return {schemaVersion:1,revision,approvedAt,school,year,pages:selected.map(p=>{
+ if(p.title.length>300||p.body.length>100000||(p.rows?.length??0)>500||p.rows?.some(r=>r.cells.length>24||r.cells.some(c=>c.length>2000)))throw new Error("تجاوزت الصفحة حدود العرض على التلفاز");
  if(!p.title.trim() || !Number.isInteger(p.seconds)||p.seconds<5||p.seconds>300) throw new Error("تحقق من عنوان الصفحة ومدة العرض");
  if(p.kind==="statistics" && p.rows?.some(r=>[1,2,3].some(i=>!/^\d{1,6}$/.test(r.cells[i]??"")))) throw new Error("أدخل أعداداً صحيحة غير سالبة في الإحصائيات");
  if(p.asset && (!["image/png","image/jpeg","image/webp","application/pdf"].includes(p.asset.mime)||!p.asset.data.startsWith("data:"+p.asset.mime+";base64,")||p.asset.data.length>14*1024*1024)) throw new Error("ملف العرض غير صالح");
