@@ -8,3 +8,5 @@ OCR scan contrast normalization, bounded canvas, spatial word grouping and confi
 PDF redaction: render every page locally to a flat PNG, manually mask and confirm all pages, then export separate approved display pages only. Original PDF is not transmitted when redacted images selected. Merged cells are flagged; DOCX horizontal spans preserve blank positions, Excel does not guess values. Added test-only CI, no installer or publication. No protocol change.
 
 Small-angle deskew uses bounded ink projection and applies correction only above a score improvement threshold; two-level headers are matched conservatively, no blank numeric cells filled. Fixed native CI prerequisite: generate icon.ico before cargo test. Previous frontend tests and bundle succeeded; native CI failed because icon was absent, not a reported test assertion failure.
+
+Imported structured display pages now use existing compatible wire kinds, paginated tables, and local chart previews for numerical sections. Age/staff charts on Android require coordinated renderer changes; no new wire fields. Approval checks actual serialized snapshot size. Test-only CI runs when board files change.

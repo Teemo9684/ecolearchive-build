@@ -5,6 +5,10 @@ on:
       - feature/digital-board
     paths:
       - '.github/workflows/board-import-review.yml'
+      - 'src/lib/digital-board/**'
+      - 'src/components/app/Board*'
+      - 'src/routes/digital-board.tsx'
+      - 'desktop/src-tauri/src/board_office.rs'
   workflow_dispatch:
 permissions:
   contents: read
