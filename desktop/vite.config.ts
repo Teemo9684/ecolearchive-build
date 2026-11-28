@@ -7,6 +7,7 @@ import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   base: "./",
+  publicDir: fileURLToPath(new URL("../public", import.meta.url)),
   plugins: [react(), tailwindcss(), tsconfigPaths({ projects: ["../tsconfig.json"] })],
   resolve: {
     alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) },

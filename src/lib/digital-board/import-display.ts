@@ -1,4 +1,4 @@
-import {categories,digits,sensitive} from "./import-data";
+import {categories,digits,sensitive,dataRows} from "./import-data";
 import {schemas,validateSection} from "./import-schema";
 import type {BoardPage} from "./model";
 export type ChartDatum={label:string;values:number[]};
@@ -17,7 +17,7 @@ export function formatDisplayPages(category:number,rows:string[][],body:string,i
  for(let offset=0;offset<rows.length;offset+=chunkSize){const chunk=rows.slice(offset,offset+chunkSize);const index=offset/chunkSize+1;const name=title+(rows.length>chunkSize?" — "+index:"");
  // Use existing wire kinds only for matching column layout. Other layouts are readable label/value pairs.
  const exact=category===0||category===8||category===9||category===10||category===13;
- if(category===1){const data=chunk.filter(r=>!/^\s*(total|المجموع|مجموع)\s*$/i.test(r[0]));if(data.length)result.push({id:id(),kind:"statistics",title:name,body:offset===0?body:"",seconds:25,enabled:false,rows:data.map(c=>({id:id(),cells:c.slice(0,4).map(digits)}))});}
+ if(category===1){const data=dataRows(chunk);if(data.length)result.push({id:id(),kind:"statistics",title:name,body:offset===0?body:"",seconds:25,enabled:false,rows:data.map(c=>({id:id(),cells:c.slice(0,4).map(digits)}))});}
  else if(exact){result.push({id:id(),kind,title:name,body:offset===0?body:"",seconds:25,enabled:false,rows:chunk.map(c=>({id:id(),cells:c.slice(0,schemas[category].length)}))});}
  else{result.push({id:id(),kind:"identity",title:name,body:offset===0?body:"",seconds:25,enabled:false,rows:chunk.map(c=>({id:id(),cells:[c[0],schemas[category].slice(1).map((f,j)=>c[j+1]?f.label+": "+c[j+1]:"").filter(Boolean).join(" · ")]}))});}
  }

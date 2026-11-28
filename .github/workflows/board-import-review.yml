@@ -58,6 +58,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed' }
       - name: Verify frontend bundle without installer
         run: bun run desktop:build
+      - name: Verify offline OCR resources in desktop bundle
+        shell: pwsh
+        run: |
+          foreach ($p in @('board-ocr/worker.min.js','board-ocr/lang/ara.traineddata.gz','board-ocr/lang/fra.traineddata.gz')) { if (!(Test-Path ('desktop-web-dist/'+$p))) { throw ('Missing offline OCR asset: '+$p) } }
+          if (!(Get-ChildItem desktop-web-dist/board-ocr/core -Filter '*.wasm')) { throw 'Missing OCR wasm' }
       - name: Restore Windows resource icons
         run: bunx @tauri-apps/cli@2 icon src/assets/logo-book.png --output desktop/src-tauri/icons
       - name: Run native regression tests without installer
