@@ -54,5 +54,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed' }
       - name: Verify frontend bundle without installer
         run: bun run desktop:build
+      - name: Restore Windows resource icons
+        run: bunx @tauri-apps/cli@2 icon src/assets/logo-book.png --output desktop/src-tauri/icons
       - name: Run native regression tests without installer
         run: cargo test --manifest-path desktop/src-tauri/Cargo.toml --lib
