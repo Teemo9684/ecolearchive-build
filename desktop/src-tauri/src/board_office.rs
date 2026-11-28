@@ -4,9 +4,12 @@ pub async fn board_office_pdf(encoded:String,extension:String)->Result<String,St
  tauri::async_runtime::spawn_blocking(move||convert(encoded,extension)).await.map_err(|e|e.to_string())?
 }
 fn convert(encoded:String,extension:String)->Result<String,String>{
- if !["docx","xlsx"].contains(&extension.as_str())||encoded.len()>28*1024*1024{return Err("Only DOCX/XLSX up to 20 MiB".into());}
+ if !["doc","docx","xls","xlsx"].contains(&extension.as_str())||encoded.len()>28*1024*1024{return Err("Only DOC/DOCX/XLS/XLSX up to 20 MiB".into());}
  let bytes=base64::engine::general_purpose::STANDARD.decode(encoded).map_err(|_|"Invalid document")?;
- if bytes.len()>20*1024*1024||!bytes.starts_with(b"PK"){return Err("Invalid Office file".into());}
+ if bytes.len()>20*1024*1024{return Err("Invalid Office file".into());}
+ let legacy=extension=="doc"||extension=="xls";
+ if legacy {if !bytes.starts_with(&[0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]){return Err("Invalid legacy Office file".into());}}else{
+ if !bytes.starts_with(b"PK"){return Err("Invalid Office ZIP".into());}
  // Reject macros, external relationships and embedded objects before Office opens the package.
  let mut archive=zip::ZipArchive::new(std::io::Cursor::new(&bytes)).map_err(|_|"Invalid Office ZIP")?;
  if archive.len()>5000{return Err("Too many ZIP entries".into());}
@@ -17,6 +20,7 @@ fn convert(encoded:String,extension:String)->Result<String,String>{
  if name.ends_with(".rels"){if file.size()>2*1024*1024{return Err("Relationship file too large".into());}let mut xml=String::new();file.read_to_string(&mut xml).map_err(|_|"Invalid relationships")?;if xml.to_ascii_lowercase().contains("external"){return Err("External relationships are not supported".into());}}
  }
  drop(archive);
+ }
  #[cfg(windows)]{
  use std::{fs,process::{Command,Stdio},os::windows::process::CommandExt,time::{Duration,Instant}};
  use rand::RngCore;
@@ -30,7 +34,7 @@ $ErrorActionPreference='Stop'
 $app=$null
 $doc=$null
 try {
- if($kind -eq 'docx'){
+ if($kind -eq 'docx' -or $kind -eq 'doc'){
   $app=New-Object -ComObject Word.Application
   $app.Visible=$false
   $app.DisplayAlerts=0
