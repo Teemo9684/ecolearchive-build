@@ -1,0 +1,11 @@
+export type WordBox={text:string;confidence:number;x0:number;y0:number;x1:number;y1:number};
+export type OcrLine={cells:string[];confidence:number[]};
+export function groupWords(words:WordBox[]):OcrLine[]{
+ const valid=words.filter(w=>w.text.trim()&&w.x1>w.x0&&w.y1>w.y0);if(!valid.length)return [];
+ const heights=valid.map(w=>w.y1-w.y0).sort((a,b)=>a-b);const h=heights[Math.floor(heights.length/2)];
+ const lines:{y:number;words:WordBox[]}[]=[];
+ for(const w of [...valid].sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1))){const y=(w.y0+w.y1)/2;let line=lines.find(l=>Math.abs(l.y-y)<h*.55);if(!line){line={y,words:[]};lines.push(line);}line.words.push(w);}
+ return lines.sort((a,b)=>a.y-b.y).map(l=>{const sorted=l.words.sort((a,b)=>a.x0-b.x0);const groups:WordBox[][]=[];for(const w of sorted){const last=groups[groups.length-1];if(last&&w.x0-last[last.length-1].x1<h*.65)last.push(w);else groups.push([w]);}return {cells:groups.map(g=>{const rtl=g.some(w=>/[\u0600-\u06ff]/.test(w.text));return (rtl?[...g].reverse():g).map(w=>w.text).join(" ");}),confidence:groups.map(g=>Math.round(Math.min(...g.map(w=>w.confidence))))};});
+}
+export function enhancePixels(data:Uint8ClampedArray){let lo=255,hi=0;for(let i=0;i<data.length;i+=4){const gray=Math.round(.299*data[i]+.587*data[i+1]+.114*data[i+2]);lo=Math.min(lo,gray);hi=Math.max(hi,gray);}if(hi-lo<30)return;for(let i=0;i<data.length;i+=4){const gray=Math.round(.299*data[i]+.587*data[i+1]+.114*data[i+2]);const value=Math.round((gray-lo)*255/(hi-lo));data[i]=data[i+1]=data[i+2]=value;}}
+export async function prepareScan(input:File|HTMLCanvasElement):Promise<HTMLCanvasElement>{let source:ImageBitmap|HTMLCanvasElement;source=input instanceof HTMLCanvasElement?input:await createImageBitmap(input);try{const scale=Math.min(2,2400/Math.max(source.width,source.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(source.width*scale));canvas.height=Math.max(1,Math.round(source.height*scale));const ctx=canvas.getContext("2d",{willReadFrequently:true})!;ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);enhancePixels(pixels.data);ctx.putImageData(pixels,0,0);return canvas;}finally{if("close" in source)source.close();}}
